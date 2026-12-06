@@ -165,7 +165,7 @@ svg text{font-family:Heebo,system-ui,sans-serif}
 </div>
 
 <script>
-const VERSION="v1.3 · Dec 6, 2026";
+const VERSION="v1.4 · Dec 6, 2026";
 /* ---------------- public settings (no personal numbers) ---------------- */
 const BRIEF_SHEET="18evr55HErRUTRGkfoGqtI0QlOAyVTGZzYmLfkCMxsGM";
 const CARD_SHEET="1mP8AxzshboBGkwrdUWOzBJtaHJd2HW9_e9v12g5WLQQ";
@@ -406,16 +406,18 @@ home(){
   const todo=st&&dd<=-10?`You are ${pc(dd)} from your peak (${st[0]}): ${st[1]}`:iss.length?`${iss.length==1?"One check needs":iss.length+" checks need"} attention: ${iss.join("; ")}.`:"All checks are within your rules. Keep your usual quarterly buy.";
   return kpis()+`
   <div class="grid g12 mt">
-    <div class="card"><h2>Market temperature <small>${esc(tp&&tp.asOf?tp.asOf.replace("기준","").trim():"")}</small></h2>${tp?gauge(tp.score,tempZone(tp.score))+`<div style="text-align:center;margin-top:4px"><span class="gauge-num">${tp.score}</span> <b class="s14">${tempZone(tp.score)}</b></div>`:'<p class="note">Market data not loaded yet.</p>'}
+    <div class="card"><h2>Today</h2>${tp?`<div class="row"><span>Market temperature</span><a href="#" onclick="go('mkt');return false" style="text-decoration:none;color:inherit"><b class="num">${tp.score}</b> <b style="color:${tp.score>=70?"var(--red)":tp.score>=40?"var(--orange)":"var(--green)"}">${tempZone(tp.score)}</b> <span class="mut3">›</span></a></div>`:""}
+      ${dd!=null?`<div class="row"><span>From your peak</span><b class="num ${dd<0?"dn":""}">${pc(dd)} · ${st[0]}</b></div>`:""}
+      <div class="row"><span>Next income</span><b class="num">${next[0]?esc(next[0].t)+" · "+new Date(next[0].date+"T12:00").toLocaleDateString("en-US",{month:"short",day:"numeric"}):"—"}</b></div>
       <div class="callout ${iss.length||(dd!=null&&dd<=-10)?"warn":""} mt"><b>Today:</b> ${esc(todo)}</div></div>
     <div class="card"><h2>Holdings vs target <small>Weight · Target · Return</small></h2>${holdBars(TK.filter(x=>CORE.includes(x.t)),false)}
       <p class="note">▏ marks your target. Side: ${TK.filter(x=>!CORE.includes(x.t)).map(x=>`${esc(x.t)} ${p0(x.w)}`).join(" · ")}</p></div>
   </div>
   <div class="grid g3 mt">
-    <div class="card"><h2>Upcoming income</h2>${next.length?next.map(x=>`<div class="row"><span><b>${esc(x.t)}</b> <span class="mut s14">${new Date(x.date+"T12:00").toLocaleDateString("en-US",{month:"short",day:"numeric"})}</span></span><span class="num" style="font-weight:600">${$m(x.amt)}</span></div>`).join(""):'<p class="note">Nothing scheduled.</p>'}<p class="note">ESTIMATE · FX and foreign tax change the final amount.</p></div>
-    <div class="card"><h2>Dividend forecast <small>2026–2036</small></h2>${lineChart([{v:fc.opt,c:"var(--green)",w:2},{v:fc.base,c:"var(--blue)",w:3},{v:fc.cons,c:"var(--orange)",w:2,dash:"5 4"}],fc.yrs.map(String),{h:190,w:360,left:46,fs:14,fmt:v=>HIDE?"":"$"+Math.round(v/1000)+"K",aria:"Dividend forecast"})}
-      <div class="grid g3" style="gap:6px;margin-top:6px"><div><div class="s12 mut" style="color:var(--orange)">Conservative</div><b class="num">${$k(fc.cons[10])}</b></div><div><div class="s12" style="color:var(--blue)">Base</div><b class="num">${$k(fc.base[10])}</b></div><div><div class="s12" style="color:var(--green)">Optimistic</div><b class="num">${$k(fc.opt[10])}</b></div></div><p class="note" style="margin-top:6px">Yearly dividends in 2036 · from ${$k(fc.base[0])} in 2026</p></div>
-    <div class="card"><h2>Report card <small>Best value now</small></h2>${(()=>{const c=cardRows().filter(x=>x.rank<=2).sort((a,b)=>a.rank-b.rank||b.gap-a.gap).slice(0,5);return c.length?c.map(x=>`<div class="row"><span><b>${esc(x.t)}</b> <span class="tag ${x.rank==1?"ok":""}">${x.pr}</span></span><span class="num ${x.gap>=15?"up":x.gap<=-15?"dn":""}" style="font-weight:600">${pc(x.gap,0)}</span></div>`).join("")+'<p class="note">Gap = fair value vs today\'s price.</p>':'<p class="note">Scores not loaded yet.</p>'})()}</div>
+    <div class="card"><h2>Upcoming income <small><a href="#" onclick="go('div');return false" style="color:inherit;text-decoration:none">Calendar ›</a></small></h2>${next.length?next.map(x=>`<div class="row"><span><b>${esc(x.t)}</b> <span class="mut s14">${new Date(x.date+"T12:00").toLocaleDateString("en-US",{month:"short",day:"numeric"})}</span></span><span class="num" style="font-weight:600">${$m(x.amt)}</span></div>`).join(""):'<p class="note">Nothing scheduled.</p>'}<p class="note">ESTIMATE · FX and foreign tax change the final amount.</p></div>
+    <div class="card"><h2>Dividend forecast <small><a href="#" onclick="go('div');return false" style="color:inherit;text-decoration:none">Dividends ›</a></small></h2><div class="k">2026 now</div><div class="mid num">${$m(fc.base[0])}</div><div class="k" style="margin-top:14px">2036 per year</div>
+      <div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:4px"><div><div class="s12" style="color:var(--orange)">Conservative</div><b class="num">${$k(fc.cons[10])}</b></div><div><div class="s12" style="color:var(--blue)">Base</div><b class="num">${$k(fc.base[10])}</b></div><div><div class="s12" style="color:var(--green)">Optimistic</div><b class="num">${$k(fc.opt[10])}</b></div></div><p class="note">Base grows about ${pc((Math.pow(fc.base[10]/fc.base[0],.1)-1)*100)} a year.</p></div>
+    <div class="card"><h2>Report card <small><a href="#" onclick="go('card');return false" style="color:inherit;text-decoration:none">Report Card ›</a></small></h2>${(()=>{const c=cardRows().filter(x=>x.rank<=2).sort((a,b)=>a.rank-b.rank||b.gap-a.gap).slice(0,5);return c.length?c.map(x=>`<div class="row"><span><b>${esc(x.t)}</b> <span class="tag ${x.rank==1?"ok":""}">${x.pr}</span></span><span class="num ${x.gap>=15?"up":x.gap<=-15?"dn":""}" style="font-weight:600">${pc(x.gap,0)}</span></div>`).join("")+'<p class="note">Gap = fair value vs today\'s price.</p>':'<p class="note">Scores not loaded yet.</p>'})()}</div>
   </div>`;
 },
 port(){
@@ -442,16 +444,15 @@ port(){
 risk(){
   if(!J)return need();
   const {H,iss}=checks(),dd=drawdown(),st=stageOf(dd),tp=BR.temp;
-  return `<div class="grid g12">
-   <div class="card"><h2>Market temperature</h2>${tp?gauge(tp.score,tempZone(tp.score))+`<div style="text-align:center;margin-top:4px"><span class="gauge-num">${tp.score}</span> <b>${tempZone(tp.score)}</b></div>`:'<p class="note">Not loaded yet.</p>'}
-     ${tp&&tp.items?`<div class="mt">${tp.items.map(i=>`<div class="row"><span>${esc(TEMP_EN[i.k]||i.k)}</span><span><b class="num">${esc(String(i.v).replace("배","x").replace("%p"," pts"))}</b> <span class="tag ${i.s>=70?"bad":i.s>=40?"warn":"ok"}">${i.s}</span></span></div>`).join("")}</div>`:""}</div>
+  return `<div class="grid g2">
    <div class="card"><h2>Checks <small>Your rules</small></h2>${H}
-     <div class="callout ${iss.length?"warn":""} mt"><b>Today:</b> ${iss.length?esc(iss.join("; "))+".":"All checks are within your rules. Keep your usual quarterly buy."}</div></div>
-  </div>
-  <div class="grid g2 mt">
+     <div class="callout ${iss.length?"warn":""} mt"><b>Today:</b> ${iss.length?esc(iss.join("; "))+".":"All checks are within your rules. Keep your usual quarterly buy."}</div>
+     ${tp?`<p class="note">Market temperature ${tp.score} · ${tempZone(tp.score)} — details on <a href="#" onclick="go('mkt');return false">Market</a>.</p>`:""}</div>
    <div class="card"><h2>Drawdown from your peak</h2><div class="big num ${dd!=null&&dd<0?"dn":""}">${dd==null?"—":pc(dd)}</div><div class="s14 mut">${st?`<b>${st[0]}</b> · ${st[1]}`:"Needs My Index history."}</div>
      <div class="mt">${[["Calm","0 to −10%","Hold. Usual quarterly buy."],["Dip","−10 to −20%","Regular quarterly buy only. Do not sell."],["Deep dip","−20 to −30%","Same plan. Get the reserve ready."],["Crash","below −30%","Open the reserve. Buy the most-fallen first."]].map(s=>`<div class="row"><span><b style="${st&&st[0]==s[0]?"color:var(--blue)":""}">${s[0]}</b> <span class="mut s13">${s[1]}</span></span><span class="s13 mut" style="text-align:right">${s[2]}</span></div>`).join("")}</div>
      <p class="note">Measured from your own portfolio's peak (My Index), not the S&amp;P 500. First priority in a downturn: bring stocks back above $900K.</p></div>
+  </div>
+  <div class="grid mt">
    <div class="card"><h2>Downturn defense</h2>${["A+","A","B+","B","C+","C","D"].map(g=>{const L=TK.filter(x=>DEFENSE[x.t]&&DEFENSE[x.t][0]==g);if(!L.length)return "";const w=sum(L,x=>x.w);return `<div class="row"><span><span class="tag ${g[0]=="A"?"ok":g[0]=="B"?"blue":g[0]=="C"?"warn":"bad"}" style="min-width:34px;text-align:center">${g}</span> ${L.map(x=>esc(x.t)).join(", ")}</span><b class="num">${p0(w)}</b></div>`}).join("")}
      <p class="note">Share of your holdings in each grade. A–B hold up better in a crash; C–D fall with it.</p></div>
   </div>`;
@@ -581,6 +582,7 @@ ret(){
 }};
 
 /* ---------------- shell ---------------- */
+function go(v){cur=v;LS.set("mm.view",cur);render();$("main").scrollTop=0}
 function nav(){$("nav").innerHTML=VIEWS.map(([k,l,ic])=>`<button data-v="${k}" class="${cur==k?"on":""}" ${cur==k?'aria-current="page"':""}><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg><span>${l}</span></button>`).join("");
   $("nav").querySelectorAll("button").forEach(b=>b.onclick=()=>{cur=b.dataset.v;LS.set("mm.view",cur);render();$("main").scrollTop=0})}
 const SUBS={home:()=>`Portfolio age ${ageText()}`,port:()=>`${TK.length} holdings · weights of all stocks`,risk:()=>"Your rules, the market mood and your crash plan",mkt:()=>"Delayed quotes from Google Finance",card:()=>"Price, quality and downturn defense for every holding",idx:()=>"Your stocks vs the market since Dec 2, 2026",div:()=>"This year's income and the next ten years",phys:()=>"Textbook formulas applied to your portfolio",ret:()=>"Can you retire on time?"};
