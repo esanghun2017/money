@@ -37,9 +37,10 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--label);font-fami
 button{font-family:inherit;color:inherit}
 .num{font-variant-numeric:tabular-nums}
 .up{color:var(--green)}.dn{color:var(--red)}.mut{color:var(--label2)}.mut3{color:var(--label3)}
-#app{display:flex;height:100%;padding-left:env(safe-area-inset-left)}
+#app{display:flex;height:100%;padding-left:env(safe-area-inset-left);padding-top:env(safe-area-inset-top);background:linear-gradient(to right,var(--side) calc(232px + env(safe-area-inset-left)),var(--bg) 0)}
+@media (max-width:760px){#app{background:linear-gradient(to right,var(--side) calc(76px + env(safe-area-inset-left)),var(--bg) 0)}}
 /* sidebar */
-#side{width:232px;flex-shrink:0;background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 22px) 12px calc(env(safe-area-inset-bottom) + 16px)}
+#side{width:232px;flex-shrink:0;background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:22px 12px calc(env(safe-area-inset-bottom) + 16px)}
 .brand{display:flex;align-items:center;gap:10px;padding:0 8px 20px}
 .logo{width:38px;height:38px;border-radius:10px;background:var(--blue);display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .brand b{display:block;font-size:18px;font-weight:800;line-height:1.1}.brand span{font-size:12px;color:var(--label2)}
@@ -51,7 +52,7 @@ button{font-family:inherit;color:inherit}
 /* main */
 #main{flex:1;min-width:0;overflow-y:auto;-webkit-overflow-scrolling:touch;position:relative}
 #ptr{height:0;overflow:hidden;display:flex;align-items:flex-end;justify-content:center;font-size:13px;color:var(--label3);transition:height .2s}
-.wrap{max-width:1180px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 20px) 28px calc(env(safe-area-inset-bottom) + 40px)}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 28px calc(env(safe-area-inset-bottom) + 40px)}
 .top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:16px}
 .eyebrow{font-size:13px;font-weight:600;color:var(--label2);letter-spacing:.03em;text-transform:uppercase}
 h1{margin:2px 0 0;font-size:30px;font-weight:800;letter-spacing:-.01em}
@@ -164,7 +165,7 @@ svg text{font-family:Heebo,system-ui,sans-serif}
 </div>
 
 <script>
-const VERSION="v1.2 · Dec 6, 2026";
+const VERSION="v1.3 · Dec 6, 2026";
 /* ---------------- public settings (no personal numbers) ---------------- */
 const BRIEF_SHEET="18evr55HErRUTRGkfoGqtI0QlOAyVTGZzYmLfkCMxsGM";
 const CARD_SHEET="1mP8AxzshboBGkwrdUWOzBJtaHJd2HW9_e9v12g5WLQQ";
