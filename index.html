@@ -157,6 +157,11 @@ svg text{font-family:Heebo,system-ui,sans-serif}
     <input id="in-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" autocapitalize="off" spellcheck="false">
     <label class="f" for="in-key">Access key</label>
     <input id="in-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <p class="note" style="margin:14px 0 0"><b>Targets</b> · optional. Use the same link and key as ep-sim's 2027 NET ASSETS box (key starts with <b>ep-</b>). Then the targets follow the Target % column of your sheet, like your iPhone.</p>
+    <label class="f" for="in-turl">ep-sim Apps Script link</label>
+    <input id="in-turl" type="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <label class="f" for="in-tkey">ep-sim key</label>
+    <input id="in-tkey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
     <div class="err" id="setup-err"></div>
     <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:8px">
       <button class="btn ghost" id="cancel">Cancel</button>
@@ -166,7 +171,7 @@ svg text{font-family:Heebo,system-ui,sans-serif}
 </div>
 
 <script>
-const VERSION="v1.6 · Dec 8, 2026";
+const VERSION="v1.7 · Dec 8, 2026";
 /* ---------------- public settings (no personal numbers) ---------------- */
 const BRIEF_SHEET="18evr55HErRUTRGkfoGqtI0QlOAyVTGZzYmLfkCMxsGM";
 const CARD_SHEET="1mP8AxzshboBGkwrdUWOzBJtaHJd2HW9_e9v12g5WLQQ";
@@ -268,7 +273,7 @@ function useData(j){
     return {t,n:NICE[t]||title(x.n),s:Number(x.s)||0,m:Number(x.m)||0,i:Number(x.i)||0,a:String(x.a||""),sec,c:CA.has(t)?"CA":"US"}});
   const g={};ROWS.forEach(x=>{if(!g[x.t])g[x.t]={t:x.t,n:x.n,s:0,m:0,i:0,sec:x.sec,c:x.c,acc:[]};const o=g[x.t];o.s+=x.s;o.m+=x.m;o.i+=x.i;o.acc.push(x.a)});
   T=sum(ROWS,x=>x.m);I=sum(ROWS,x=>x.i);
-  TK=Object.values(g).map(o=>({...o,p:o.m-o.i,r:(o.m/o.i-1)*100,w:o.m/T*100,tg:TARGET[o.t]??null})).sort((a,b)=>b.m-a.m);
+  TK=Object.values(g).map(o=>({...o,p:o.m-o.i,r:(o.m/o.i-1)*100,w:o.m/T*100,tg:(TGT||TARGET)[o.t]??null})).sort((a,b)=>b.m-a.m);
   IDX=j.index&&Array.isArray(j.index.hist)&&j.index.hist.length?j.index:null;
   NET=j.net&&isFinite(j.net.assets)&&j.net.assets>0?j.net:null;
   INC=(j.income||[]).map(x=>({d:String(x.d||""),src:String(x.src||"").toUpperCase(),a:String(x.a||""),type:String(x.type||"").toUpperCase(),amt:Number(x.amt)||0}));
@@ -281,16 +286,32 @@ async function fetchData(url,key){
   if(!Array.isArray(j.rows)||!j.rows.length)throw new Error("No holdings found in the sheet.");
   return j;
 }
+/* v1.7: live targets from the EP-SIM tab (Target % column), same source as the iPhone ep-sim app */
+let TGT=null,TGT_SRC="built-in";try{const c=JSON.parse(LS.get("mm.tgt")||"null");if(c&&Object.keys(c).length)TGT=c,TGT_SRC="sheet (saved)"}catch(e){}
+function tLink(){return {u:LS.get("mm.turl")||LS.get("ep_gs_url")||"",k:LS.get("mm.tkey")||LS.get("ep_gs_key")||""}}
+async function fetchTargets(u,k){
+  const r=await fetch(u+(u.includes("?")?"&":"?")+"key="+encodeURIComponent(k)+"&_="+Date.now(),{cache:"no-store"});
+  const j=await r.json();if(j.error)throw new Error(j.error=="unauthorized"?"Wrong ep-sim key (it starts with ep-).":j.error);
+  if(!j.table)throw new Error("That is not the ep-sim link.");
+  const cols=j.table.cols.map(c=>(c.label||"").trim().toLowerCase()),iT=cols.indexOf("ticker")>=0?cols.indexOf("ticker"):0,iG=cols.indexOf("target %");
+  if(iG<0)throw new Error("No Target % column in the EP-SIM tab.");
+  const o={};j.table.rows.forEach(row=>{const c=row.c||[],t=c[iT]&&c[iT].v,g=c[iG]&&c[iG].v;
+    if(typeof t=="string"&&t.trim()&&g!=null&&g!==""&&isFinite(+g)){const v=+g;o[t.trim().toUpperCase()]=v<=1.5?v*100:v}});
+  if(!Object.keys(o).length)throw new Error("No targets found.");
+  Object.keys(o).forEach(t=>o[t]=Math.round(o[t]*100)/100);return o;
+}
+async function loadTargets(){const {u,k}=tLink();if(!u||!k)return;
+  try{TGT=await fetchTargets(u,k);TGT_SRC="sheet";LS.set("mm.tgt",JSON.stringify(TGT))}catch(e){if(TGT)TGT_SRC="sheet (saved)"}}
 let loading=false;
 async function refresh(){
   if(loading)return;loading=true;
   const url=LS.get("mm.url"),key=LS.get("mm.key");
   const c=LS.get("mm.cache");if(c&&!J){try{useData(JSON.parse(c));render()}catch(e){}}
-  const pub=Promise.all([loadBrief(),loadCard(),loadFX()]);
+  const pub=Promise.all([loadBrief(),loadCard(),loadFX()]),tp=loadTargets();
   if(!url||!key){await pub;loading=false;render();openSetup(false);return}
-  try{const j=await fetchData(url,key);LS.set("mm.cache",JSON.stringify(j));useData(j)}
+  try{const j=await fetchData(url,key);LS.set("mm.cache",JSON.stringify(j));await tp;useData(j)}
   catch(e){if(!J){$("view").innerHTML=`<div class="empty">Couldn't load your data.<br><span class="s14">${esc(e.message||e)}</span><br><br><button class="btn" onclick="openSetup(true)">Check sheet link</button></div>`}else ASOF+=" · couldn't refresh"}
-  await pub;loading=false;render();
+  await tp;if(J)useData(J);await pub;loading=false;render();
 }
 
 /* ---------------- calculations ---------------- */
@@ -423,7 +444,7 @@ home(){
       <div class="row"><span>Next income</span><b class="num">${next[0]?esc(next[0].t)+" · "+new Date(next[0].date+"T12:00").toLocaleDateString("en-US",{month:"short",day:"numeric"}):"—"}</b></div>
       <div class="callout ${iss.length||(dd!=null&&dd<=-10)?"warn":""} mt"><b>Today:</b> ${esc(todo)}</div></div>
     <div class="card"><h2>Holdings vs target <small>Now · Target · Gap · To target</small></h2>${tgtBars()}
-      <p class="note">All ${TK.length} holdings · ▏ marks your target · gap and buys are based on a ${HIDE?"":"$1,000,000 "}total, same as ep-sim</p></div>
+      <p class="note">All ${TK.length} holdings · ▏ marks your target · ${TGT_SRC=="sheet"?"targets from your sheet (Target % column)":TGT_SRC=="sheet (saved)"?"targets from your sheet (last saved)":`built-in targets (Dec 1 plan) · <a href="#" onclick="openSetup(true);return false">connect ep-sim link</a> to follow your sheet`} · gap and buys based on a ${HIDE?"":"$1,000,000 "}total, same as ep-sim</p></div>
   </div>
   <div class="grid g3 mt">
     <div class="card"><h2>Upcoming income <small><a href="#" onclick="go('div');return false" style="color:inherit;text-decoration:none">Calendar ›</a></small></h2>${next.length?next.map(x=>`<div class="row"><span><b>${esc(x.t)}</b> <span class="mut s14">${new Date(x.date+"T12:00").toLocaleDateString("en-US",{month:"short",day:"numeric"})}</span></span><span class="num" style="font-weight:600">${$m(x.amt)}</span></div>`).join(""):'<p class="note">Nothing scheduled.</p>'}<p class="note">ESTIMATE · FX and foreign tax change the final amount.</p></div>
@@ -620,14 +641,18 @@ function bind(){
 }
 $("hide").onclick=()=>{HIDE=!HIDE;LS.set("mm.hide",HIDE?"1":"0");render()};
 $("gear").onclick=()=>openSetup(true);
-function openSetup(canCancel){$("in-url").value=LS.get("mm.url")||"";$("in-key").value=LS.get("mm.key")||"";$("setup-err").textContent="";$("cancel").style.display=canCancel?"":"none";$("setup").classList.add("on")}
+function openSetup(canCancel){$("in-url").value=LS.get("mm.url")||"";$("in-key").value=LS.get("mm.key")||"";{const l=tLink();$("in-turl").value=l.u;$("in-tkey").value=l.k}$("setup-err").textContent="";$("cancel").style.display=canCancel?"":"none";$("setup").classList.add("on")}
 $("cancel").onclick=()=>$("setup").classList.remove("on");
 $("save").onclick=async()=>{
   const url=$("in-url").value.trim(),key=$("in-key").value.trim();
   if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(url)){$("setup-err").textContent="Paste the Apps Script link that starts with https://script.google.com/";return}
   if(!key){$("setup-err").textContent="Enter your access key.";return}
   $("save").textContent="Connecting…";
-  try{const j=await fetchData(url,key);LS.set("mm.url",url);LS.set("mm.key",key);LS.set("mm.cache",JSON.stringify(j));useData(j);$("setup").classList.remove("on");render()}
+  const tu=$("in-turl").value.trim(),tk=$("in-tkey").value.trim();
+  if(tu&&!/^https:\/\/script\.google(usercontent)?\.com\//.test(tu)){$("setup-err").textContent="The ep-sim link must start with https://script.google.com/";return}
+  try{const j=await fetchData(url,key);
+    if(tu&&tk){try{TGT=await fetchTargets(tu,tk);TGT_SRC="sheet";LS.set("mm.tgt",JSON.stringify(TGT));LS.set("mm.turl",tu);LS.set("mm.tkey",tk)}catch(e){$("setup-err").textContent="Holdings connected, but targets: "+String(e.message||e);LS.set("mm.url",url);LS.set("mm.key",key);LS.set("mm.cache",JSON.stringify(j));useData(j);render();return}}
+    LS.set("mm.url",url);LS.set("mm.key",key);LS.set("mm.cache",JSON.stringify(j));useData(j);$("setup").classList.remove("on");render()}
   catch(e){$("setup-err").textContent=String(e.message||e)}
   finally{$("save").textContent="Connect"}
 };
