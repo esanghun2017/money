@@ -87,6 +87,7 @@ h1{margin:2px 0 0;font-size:30px;font-weight:800;letter-spacing:-.01em}
 .bar i{position:absolute;left:0;top:0;height:8px;border-radius:4px;background:var(--blue)}
 .bar b{position:absolute;top:-3px;width:2px;height:14px;background:var(--label)}
 .hl{display:grid;grid-template-columns:62px minmax(60px,1fr) 58px 48px 72px;align-items:center;column-gap:14px;font-size:14px;padding:5px 0}
+.hl.tl{grid-template-columns:56px minmax(50px,1fr) 52px 48px 44px 78px;column-gap:10px}.act{color:var(--orange)}.s12{font-size:12px}
 .cols2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}
 @media (max-width:1100px){.cols2{grid-template-columns:minmax(0,1fr)}}
 /* table */
@@ -165,7 +166,7 @@ svg text{font-family:Heebo,system-ui,sans-serif}
 </div>
 
 <script>
-const VERSION="v1.5 · Dec 6, 2026";
+const VERSION="v1.6 · Dec 8, 2026";
 /* ---------------- public settings (no personal numbers) ---------------- */
 const BRIEF_SHEET="18evr55HErRUTRGkfoGqtI0QlOAyVTGZzYmLfkCMxsGM";
 const CARD_SHEET="1mP8AxzshboBGkwrdUWOzBJtaHJd2HW9_e9v12g5WLQQ";
@@ -381,6 +382,17 @@ function kpis(){
    <div class="card"><div class="k">Income ${inc.y} <span class="tag">${inc.list.some(x=>!x.rec)?"ESTIMATE":"ACTUAL"}</span></div><div class="big num">${$m(sum(inc.list,x=>x.amt))}</div><div class="s14 mut">Received ${$m(sum(inc.list.filter(x=>x.rec),x=>x.amt))}</div></div>
   </div>`;
 }
+const TARGET_TOTAL=1000000;
+function tgtBars(){
+  const L=TK.filter(x=>x.tg!=null),tw=sum(L,x=>x.tg)||100;
+  const mx=1.08*Math.max(...TK.map(o=>Math.max(o.w,o.tg||0)));
+  return `<div class="tb">${TK.map(x=>{const tg=x.tg!=null?x.tg/tw*100:null,w=x.w/mx*100,over=tg!=null&&x.w>=tg;
+    let gapT="—",toT="—",gc="";
+    if(tg!=null){const amt=tg/100*TARGET_TOTAL-x.m,gap=amt/TARGET_TOTAL*100,px=x.s?x.m/x.s:0,sh=px?Math.round(amt/px):0;
+      gapT=Math.abs(gap)<0.05?"0.0":(gap>0?"+":"−")+Math.abs(gap).toFixed(1);gc=gap>0.05?"up":gap<-0.05?"act":"";
+      toT=sh===0?`<span class="mut">On target</span>`:`<span class="${sh>0?"up":"act"}">${sh>0?"Buy":"Sell"} ${HIDE?MASK:Math.abs(sh)}</span><div class="s12 mut3">${$m(Math.abs(sh*px))}</div>`;}
+    return `<div class="hl tl"><b>${esc(x.t)}</b><div class="bar"><i style="width:${w.toFixed(1)}%;background:${over?"var(--blue)":"var(--bar2)"}"></i>${tg!=null?`<b style="left:${(tg/mx*100).toFixed(1)}%"></b>`:""}</div><span class="num" style="text-align:right;font-weight:600">${x.w.toFixed(1)}%</span><span class="num mut3 s13" style="text-align:right">${tg!=null?tg.toFixed(1)+"%":"—"}</span><span class="num ${gc}" style="text-align:right;font-weight:600">${gapT}</span><span class="num" style="text-align:right;font-weight:600;line-height:1.2">${toT}</span></div>`}).join("")}</div>`;
+}
 function holdBars(list,cols){
   return `<div class="${cols?"cols2":""}">${list.map(x=>{const mx=1.08*Math.max(...TK.map(o=>Math.max(o.w,o.tg||0)));const w=x.w/mx*100,tg=x.tg!=null?x.tg/mx*100:null,over=x.tg!=null&&x.w>=x.tg;
    return `<div class="hl"><b>${esc(x.t)}</b><div class="bar"><i style="width:${w.toFixed(1)}%;background:${over?"var(--blue)":"var(--bar2)"}"></i>${tg!=null?`<b style="left:${tg.toFixed(1)}%"></b>`:""}</div><span class="num" style="text-align:right;font-weight:600">${p0(x.w)}</span><span class="num mut3 s13" style="text-align:right">${x.tg!=null?x.tg+"%":"—"}</span><span class="num ${cl(x.r)}" style="text-align:right;font-weight:600">${pc(x.r)}</span></div>`}).join("")}</div>`;
@@ -410,8 +422,8 @@ home(){
       ${dd!=null?`<div class="row"><span>From your peak</span><b class="num ${dd<0?"dn":""}">${pc(dd)} · ${st[0]}</b></div>`:""}
       <div class="row"><span>Next income</span><b class="num">${next[0]?esc(next[0].t)+" · "+new Date(next[0].date+"T12:00").toLocaleDateString("en-US",{month:"short",day:"numeric"}):"—"}</b></div>
       <div class="callout ${iss.length||(dd!=null&&dd<=-10)?"warn":""} mt"><b>Today:</b> ${esc(todo)}</div></div>
-    <div class="card"><h2>Holdings vs target <small>Weight · Target · Return</small></h2>${holdBars(TK.filter(x=>CORE.includes(x.t)),false)}
-      <p class="note">▏ marks your target. Side: ${TK.filter(x=>!CORE.includes(x.t)).map(x=>`${esc(x.t)} ${p0(x.w)}`).join(" · ")}</p></div>
+    <div class="card"><h2>Holdings vs target <small>Now · Target · Gap · To target</small></h2>${tgtBars()}
+      <p class="note">All ${TK.length} holdings · ▏ marks your target · gap and buys are based on a ${HIDE?"":"$1,000,000 "}total, same as ep-sim</p></div>
   </div>
   <div class="grid g3 mt">
     <div class="card"><h2>Upcoming income <small><a href="#" onclick="go('div');return false" style="color:inherit;text-decoration:none">Calendar ›</a></small></h2>${next.length?next.map(x=>`<div class="row"><span><b>${esc(x.t)}</b> <span class="mut s14">${new Date(x.date+"T12:00").toLocaleDateString("en-US",{month:"short",day:"numeric"})}</span></span><span class="num" style="font-weight:600">${$m(x.amt)}</span></div>`).join(""):'<p class="note">Nothing scheduled.</p>'}<p class="note">ESTIMATE · FX and foreign tax change the final amount.</p></div>
