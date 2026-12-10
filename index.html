@@ -171,7 +171,7 @@ svg text{font-family:Heebo,system-ui,sans-serif}
 </div>
 
 <script>
-const VERSION="v1.8 · Dec 9, 2026";
+const VERSION="v1.9 · Dec 9, 2026";
 /* ---------------- public settings (no personal numbers) ---------------- */
 const BRIEF_SHEET="18evr55HErRUTRGkfoGqtI0QlOAyVTGZzYmLfkCMxsGM";
 const CARD_SHEET="1mP8AxzshboBGkwrdUWOzBJtaHJd2HW9_e9v12g5WLQQ";
@@ -180,9 +180,10 @@ const BIRTH_YEAR=1972;
 const CORE=["AMZN","CNQ","CNR","COST","ENB","GOOGL","JNJ","JPM","LIN","LLY","MSFT","NVDA","RY","V"];
 const AI4=["NVDA","MSFT","GOOGL","AMZN"];
 const SIDE=["WPM","AEM","TRI","TSLA","ATRL"];
+const SIDE_CAP={TRI:4};const sideCap=t=>SIDE_CAP[t]||RULE.side; /* side 3% each, TRI 4% (Dec 9, 2026) */
 const GOLDMINERS=["WPM","AEM"];
 const RULE={aiTarget:31,single:13,side:3,canada:30,gold:5};
-const TARGET={MSFT:9,GOOGL:7,AMZN:6,NVDA:5,LLY:6,V:5,JPM:7,RY:6,CNR:5,LIN:5,COST:6,JNJ:6,CNQ:6,ENB:7,WPM:3,AEM:3,TRI:3,TSLA:2,ATRL:3};
+const TARGET={MSFT:9,GOOGL:7,AMZN:6,NVDA:5,LLY:7,V:5,JPM:6,RY:6,CNR:5,LIN:5,COST:6,JNJ:6,CNQ:5,ENB:7,WPM:3,AEM:3,TRI:4,TSLA:2,ATRL:3};
 const CA=new Set(["AEM","ATRL","CNQ","CNR","ENB","RY","TRI","WPM","TD","BMO","BNS","CM","SU","CP","SHOP","BN","MFC","T","BCE","ATD","L","WCN","CSU","FNV","PHYS","TRP","IMO","CVE","XEQT","VFV","XIU","ZSP"]);
 const NICE={AMZN:"Amazon",AEM:"Agnico Eagle",ATRL:"AtkinsRéalis",CNQ:"Canadian Natural",CNR:"CN Rail",COST:"Costco",ENB:"Enbridge",GOOGL:"Alphabet",JNJ:"Johnson & Johnson",JPM:"JPMorgan Chase",LIN:"Linde",LLY:"Eli Lilly",MSFT:"Microsoft",NVDA:"NVIDIA",RY:"Royal Bank",TRI:"Thomson Reuters",V:"Visa",WPM:"Wheaton Precious",TSLA:"Tesla"};
 /* usual pay dates and per-share rates (public) */
@@ -317,7 +318,7 @@ async function refresh(){
 /* ---------------- calculations ---------------- */
 const W=t=>{const o=TK.find(x=>x.t==t);return o?o.w:0};
 function riskNumbers(){
-  const ai=sum(AI4,W),top=TK[0]||{t:"—",w:0},side=TK.filter(x=>SIDE.includes(x.t)).sort((a,b)=>b.w-a.w);
+  const ai=sum(AI4,W),top=TK[0]||{t:"—",w:0},side=TK.filter(x=>SIDE.includes(x.t)).map(x=>Object.assign({},x,{c:sideCap(x.t)})).sort((a,b)=>(b.w-b.c)-(a.w-a.c));
   const caW=sum(TK.filter(x=>x.c=="CA"),x=>x.w),gm=sum(GOLDMINERS,W),usd=sum(TK.filter(x=>x.c=="US"),x=>x.m);
   return {ai,top,side,caW,gm,usd,usdW:usd/T*100};
 }
@@ -424,7 +425,7 @@ function checks(){
   let H="";
   H+=R.ai>RULE.aiTarget+1?ck("warn","AI four together",`NVDA, MSFT, GOOGL, AMZN · ${(R.ai-RULE.aiTarget).toFixed(1)} pts over your ${RULE.aiTarget}% target`,p0(R.ai),"send new money to the other holdings first"):ck("ok","AI four together",`NVDA, MSFT, GOOGL, AMZN · target ${RULE.aiTarget}%`,p0(R.ai));
   H+=R.top.w>RULE.single?ck("bad","Biggest stock",`${R.top.t} is over the ${RULE.single}% limit`,p0(R.top.w),`add to others to dilute ${R.top.t}`):ck(R.top.w>RULE.single-1?"warn":"ok","Biggest stock",`${R.top.t} · limit ${RULE.single}%`,p0(R.top.w));
-  if(R.side.length)H+=R.side[0].w>RULE.side?ck("warn","Side positions",`${R.side[0].t} is over the ${RULE.side}% side limit`,p0(R.side[0].w),`stop adding to ${R.side[0].t}`):ck("ok","Side positions",`Largest is ${R.side[0].t} · limit ${RULE.side}% each`,p0(R.side[0].w));
+  if(R.side.length)H+=R.side[0].w>R.side[0].c?ck("warn","Side positions",`${R.side[0].t} is over its ${R.side[0].c}% side limit`,p0(R.side[0].w),`stop adding to ${R.side[0].t}`):ck("ok","Side positions",`All under their limits · ${RULE.side}% each, TRI ${SIDE_CAP.TRI}%`,p0(Math.max(...R.side.map(x=>x.w))));
   H+=Math.abs(R.caW-RULE.canada)>5?ck("warn","Canada share",`Aim about ${RULE.canada}%`,p0(R.caW),`steer new money to ${R.caW>RULE.canada?"U.S.":"Canadian"} holdings`):ck("ok","Canada share",`Aim about ${RULE.canada}%`,p0(R.caW));
   H+=R.gm>RULE.gold+1?ck("warn","Gold miners",`WPM + AEM · plan ${RULE.gold}%`,p0(R.gm),"stop adding to WPM and AEM"):ck("ok","Gold miners",`WPM + AEM · plan about ${RULE.gold}%`,p0(R.gm));
   H+=ck("","US dollar share",`If USD/CAD falls 5%: about ${$m(-R.usd*.05)}`,p0(R.usdW));
